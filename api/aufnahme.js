@@ -26,7 +26,7 @@ export default async function handler(req, res) {
   if (!groesse) return res.status(400).json({ fehler: 'Leere Datei' });
 
   await put(`aufnahmen/${geraet}/${id}.${ENDUNG[typ]}`, Buffer.concat(teile), {
-    access: 'public', contentType: typ, addRandomSuffix: true,
+    access: 'private', contentType: typ, addRandomSuffix: true,
   });
   return res.status(200).json({ ok: true, groesse });
 }
