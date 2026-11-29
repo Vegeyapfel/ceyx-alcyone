@@ -92,7 +92,7 @@
     dann <b>Stopp</b>. Mit <b>Anhören</b> prüfen – passt es nicht, einfach neu aufnehmen. <b>Vorlage</b> spielt die bisherige
     KI-Stimme als Beispiel fürs Tempo. Die Zeitangabe zeigt, wie lang der Satz höchstens sein sollte, damit er zur Szene passt.
     Die Aufnahmen bleiben auf diesem Gerät gespeichert, auch wenn du die Seite schließt. Ganz unten kannst du dir zum Schluss
-    <b>alles am Stück anhören</b> und dann auf <b>Absenden</b> tippen – die Datei geht dann per WhatsApp an Julian.
+    <b>alles am Stück anhören</b> und dann auf <b>Absenden</b> tippen – die Aufnahmen gehen dann direkt an Julian.
     Am PC geht's auch mit der <b>Leertaste</b>: einmal drücken startet den nächsten offenen Satz, nochmal drücken stoppt.
   </div>
   <p class="fehler" id="fehler"></p>
@@ -100,11 +100,12 @@
 
   <section class="karte schluss" id="schluss">
     <div class="kopf"><span>Zum Schluss</span><span class="ok" id="schlussstand"></span></div>
-    <p class="text">Hör dir alles einmal am Stück an. Wenn alles passt, tipp auf <b>Absenden</b> – dann öffnet sich
-      WhatsApp, und du schickst die Datei an Julian.</p>
+    <p class="text">Hör dir alles einmal am Stück an. Wenn alles passt, tipp auf <b>Absenden</b> – die Aufnahmen
+      gehen dann direkt an Julian.</p>
     <div class="knoepfe">
       <button id="alle" type="button">Alles anhören</button>
       <button id="absenden" class="gold" type="button">✓ Absenden</button>
+      <button id="perwhatsapp" type="button" hidden>Per WhatsApp senden</button>
     </div>
     <p class="ziel" id="schlusshinweis"></p>
   </section>
@@ -328,10 +329,50 @@
   vorbereiten();
   $('#zumschluss').onclick =() => $('#schluss').scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-  // Absenden: über das Teilen-Menü (WhatsApp); wo das nicht geht, Datei speichern + Anleitung
+  // Absenden: direkt hochladen – Julian bekommt die Aufnahmen automatisch.
+  // Nur wenn das scheitert: über das Teilen-Menü (WhatsApp) bzw. Datei speichern.
+  let geraet = '';
+  try { geraet = localStorage.getItem('ceyx_geraet') || ''; } catch {}
+  if (!geraet) { geraet = Math.random().toString(36).slice(2, 12); try { localStorage.setItem('ceyx_geraet', geraet); } catch {} }
+
+  async function hochladen(zeige) {
+    const reihe = SAETZE.filter((s) => aufnahmen[s.id]);
+    for (let i = 0; i < reihe.length; i++) {
+      const s = reihe[i], a = aufnahmen[s.id];
+      zeige(`Wird gesendet … ${i + 1} von ${reihe.length}`);
+      let ok = false;
+      for (let versuch = 0; versuch < 3 && !ok; versuch++) {
+        try {
+          const r = await fetch(`api/aufnahme?id=${encodeURIComponent(s.id)}&geraet=${geraet}`, {
+            method: 'POST', headers: { 'Content-Type': (a.typ || 'audio/webm').split(';')[0] }, body: a.blob,
+          });
+          ok = r.ok;
+        } catch { ok = false; }
+        if (!ok) await new Promise((w) => setTimeout(w, 1200 * (versuch + 1)));
+      }
+      if (!ok) return false;
+    }
+    return true;
+  }
+
   $('#absenden').onclick = async () => {
     const fehlen = SAETZE.filter((s) => !aufnahmen[s.id]).length;
     if (fehlen && !confirm(`Es fehlen noch ${fehlen} Sätze. Trotzdem schon absenden?`)) return;
+    const hinweis = $('#schlusshinweis');
+    $('#absenden').disabled = true;
+    const geklappt = await hochladen((t) => { hinweis.textContent = t; });
+    $('#absenden').disabled = false;
+    if (geklappt) {
+      hinweis.textContent = '✓ Abgeschickt – danke! Julian hat jetzt alle Aufnahmen. Nimmst du noch etwas neu auf, einfach nochmal absenden.';
+      hinweis.classList.remove('zulang');
+      return;
+    }
+    hinweis.textContent = 'Das Senden übers Internet hat nicht geklappt. Tipp unten auf „Per WhatsApp senden“.';
+    $('#perwhatsapp').hidden = false;
+  };
+
+  // Ausweg: ZIP per Teilen-Menü (WhatsApp) oder als Download
+  $('#perwhatsapp').onclick = async () => {
     const hinweis = $('#schlusshinweis');
     // Vorbereitete Datei nehmen: Safari erlaubt das Teilen nur direkt nach dem Tippen
     const datei = vorbereitet || new File([await paket()], 'ceyx_aufnahmen.zip', { type: 'application/zip' });

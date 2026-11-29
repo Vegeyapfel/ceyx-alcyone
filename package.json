@@ -1,0 +1,9 @@
+{
+  "name": "ceyx-alcyone",
+  "private": true,
+  "type": "module",
+  "description": "Interaktiver Film – die Ordner api/ enthalten nur die Vercel-Funktionen für die Sprachaufnahmen.",
+  "dependencies": {
+    "@vercel/blob": "2.9.0"
+  }
+}
