@@ -47,6 +47,10 @@
   #fehler:not(:empty) { background: #1d1311; border: 1px solid #5a2e27; padding: 10px 12px; }
   .fortschritt { position: fixed; left: 0; right: 0; top: 0; height: 3px; background: #15181c; z-index: 5; }
   .fortschritt i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .4s; }
+  .schluss { border-color: #5a4c2e; margin-top: 26px; }
+  .schluss .text b { color: var(--gold); font-weight: 600; }
+  button.gold { border-color: var(--gold); background: var(--gold); color: #15120b; font-weight: 600; }
+  .karte.spielt { border-color: var(--gold); }
   .fehler { color: var(--rot); font-family: system-ui, sans-serif; font-size: 15px; text-align: center; min-height: 20px; }
   #gate { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 18px; background: var(--grund); text-align: center; padding: 16px; }
@@ -87,19 +91,29 @@
     <b>So geht's:</b> Ruhiger Raum, Handy etwa eine Handbreit vom Mund. Auf <b>Aufnehmen</b> tippen, kurz warten, Satz ruhig sprechen,
     dann <b>Stopp</b>. Mit <b>Anhören</b> prüfen – passt es nicht, einfach neu aufnehmen. <b>Vorlage</b> spielt die bisherige
     KI-Stimme als Beispiel fürs Tempo. Die Zeitangabe zeigt, wie lang der Satz höchstens sein sollte, damit er zur Szene passt.
-    Die Aufnahmen bleiben auf diesem Gerät gespeichert, auch wenn du die Seite schließt. Zum Schluss unten auf <b>Senden</b>
-    (direkt z. B. per WhatsApp) oder <b>Herunterladen</b> tippen und die Datei an Julian schicken.
+    Die Aufnahmen bleiben auf diesem Gerät gespeichert, auch wenn du die Seite schließt. Ganz unten kannst du dir zum Schluss
+    <b>alles am Stück anhören</b> und dann auf <b>Absenden</b> tippen – die Datei geht dann per WhatsApp an Julian.
     Am PC geht's auch mit der <b>Leertaste</b>: einmal drücken startet den nächsten offenen Satz, nochmal drücken stoppt.
   </div>
   <p class="fehler" id="fehler"></p>
   <div id="liste"></div>
+
+  <section class="karte schluss" id="schluss">
+    <div class="kopf"><span>Zum Schluss</span><span class="ok" id="schlussstand"></span></div>
+    <p class="text">Hör dir alles einmal am Stück an. Wenn alles passt, tipp auf <b>Absenden</b> – dann öffnet sich
+      WhatsApp, und du schickst die Datei an Julian.</p>
+    <div class="knoepfe">
+      <button id="alle" type="button">Alles anhören</button>
+      <button id="absenden" class="gold" type="button">✓ Absenden</button>
+    </div>
+    <p class="ziel" id="schlusshinweis"></p>
+  </section>
 </main>
 
 <div class="fortschritt"><i id="balken"></i></div>
 <div class="leiste">
   <span class="stand" id="stand"></span>
-  <button id="teilen" type="button" hidden>Senden</button>
-  <button id="laden" type="button">Herunterladen</button>
+  <button id="zumschluss" type="button">Fertig? Zum Absenden</button>
 </div>
 
 <script type="module">
@@ -171,7 +185,8 @@
     }
     $('#stand').textContent = `${n} von ${SAETZE.length}`;
     $('#balken').style.width = `${(100 * n) / SAETZE.length}%`;
-    $('#laden').disabled = $('#teilen').disabled = n === 0 || !!laufend;
+    $('#absenden').disabled = $('#alle').disabled = n === 0 || !!laufend;
+    $('#schlussstand').textContent = n === SAETZE.length ? '✓ alles aufgenommen' : `${SAETZE.length - n} fehlen noch`;
   }
 
   /** Nach einer Aufnahme sanft zum nächsten offenen Satz scrollen. */
@@ -241,6 +256,7 @@
       const neu = !aufnahmen[id];
       aufnahmen[id] = { blob, typ: blob.type, dauer };
       await speicher.setz(id, aufnahmen[id]);
+      vorbereiten();
       if (sperre) { sperre.release().catch(() => {}); sperre = null; }
       zeigen();
       if (neu) weiter(id);
@@ -293,21 +309,68 @@
     }
     return zip(dateien);
   }
-  $('#laden').onclick = async () => {
-    const url = URL.createObjectURL(await paket());
+  function herunterladen(blob) {
+    const url = URL.createObjectURL(blob);
     const link = Object.assign(document.createElement('a'), { href: url, download: 'ceyx_aufnahmen.zip' });
     document.body.append(link); link.click(); link.remove();
-  };
-  // Direkt teilen (z. B. WhatsApp), wo das Handy es kann
-  const probe = new File([new Blob(['x'])], 'p.zip', { type: 'application/zip' });
-  if (navigator.canShare && navigator.canShare({ files: [probe] })) {
-    $('#teilen').hidden = false;
-    $('#teilen').onclick = async () => {
-      const datei = new File([await paket()], 'ceyx_aufnahmen.zip', { type: 'application/zip' });
-      try { await navigator.share({ files: [datei], title: 'Ceyx & Alcyone – Aufnahmen' }); }
-      catch (e) { if (e.name !== 'AbortError') fehler('Senden ging nicht – bitte „Herunterladen“ nehmen.'); }
-    };
   }
+  // Paket im Hintergrund fertig halten, sobald sich die Aufnahmen ändern
+  let vorbereitet = null, vorbereitenUhr = 0;
+  function vorbereiten() {
+    vorbereitet = null;
+    clearTimeout(vorbereitenUhr);
+    vorbereitenUhr = setTimeout(async () => {
+      if (!Object.keys(aufnahmen).length) return;
+      vorbereitet = new File([await paket()], 'ceyx_aufnahmen.zip', { type: 'application/zip' });
+    }, 400);
+  }
+  new MutationObserver(vorbereiten).observe($('#stand'), { childList: true, characterData: true, subtree: true });
+  vorbereiten();
+  $('#zumschluss').onclick =() => $('#schluss').scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  // Absenden: über das Teilen-Menü (WhatsApp); wo das nicht geht, Datei speichern + Anleitung
+  $('#absenden').onclick = async () => {
+    const fehlen = SAETZE.filter((s) => !aufnahmen[s.id]).length;
+    if (fehlen && !confirm(`Es fehlen noch ${fehlen} Sätze. Trotzdem schon absenden?`)) return;
+    const hinweis = $('#schlusshinweis');
+    // Vorbereitete Datei nehmen: Safari erlaubt das Teilen nur direkt nach dem Tippen
+    const datei = vorbereitet || new File([await paket()], 'ceyx_aufnahmen.zip', { type: 'application/zip' });
+    if (navigator.canShare && navigator.canShare({ files: [datei] })) {
+      try {
+        await navigator.share({ files: [datei], title: 'Ceyx & Alcyone – Aufnahmen' });
+        hinweis.textContent = 'Abgeschickt – danke! Falls du noch etwas neu aufnimmst, einfach nochmal absenden.';
+        return;
+      } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    herunterladen(datei);
+    hinweis.textContent = 'Die Datei „ceyx_aufnahmen.zip“ wurde gespeichert (Ordner „Downloads“). Schick sie jetzt in WhatsApp an Julian: '
+      + 'Chat öffnen → Büroklammer → Dokument → ceyx_aufnahmen.zip.';
+  };
+
+  // Alles am Stück anhören (nochmal tippen = Stopp)
+  let kette = null;
+  $('#alle').onclick = () => {
+    if (kette) { kette.stopp(); return; }
+    const reihe = SAETZE.filter((s) => aufnahmen[s.id]);
+    let i = 0, aktiv = true;
+    const ende = () => { aktiv = false; kette = null; liste.querySelectorAll('.spielt').forEach((k) => k.classList.remove('spielt')); $('#alle').textContent = 'Alles anhören'; };
+    kette = { stopp: () => { if (spieler) spieler.pause(); ende(); } };
+    $('#alle').textContent = 'Stopp';
+    const naechster = () => {
+      if (!aktiv) return;
+      liste.querySelectorAll('.spielt').forEach((k) => k.classList.remove('spielt'));
+      if (i >= reihe.length) { ende(); return; }
+      const s = reihe[i++];
+      const k = karte(s.id);
+      k.classList.add('spielt');
+      k.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (spieler) spieler.pause();
+      spieler = new Audio(URL.createObjectURL(aufnahmen[s.id].blob));
+      spieler.onended = () => setTimeout(naechster, 500);
+      spieler.play().catch(() => ende());
+    };
+    naechster();
+  };
 
   // Am PC: Leertaste startet/stoppt die Aufnahme des nächsten offenen Satzes
   window.addEventListener('keydown', (e) => {
