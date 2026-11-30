@@ -9,8 +9,13 @@
     "ALCYONE": "a young greek queen (long dark wavy hair, simple white linen dress)",
     "SCHIFF": "a small ancient wooden merchant ship with a dark tarred hull, one tall mast carrying a furled square sail, a long angled yard reaching out over the bow, a dark red pennant at the masthead and a low curved stern"
   },
-  "start": "hafen_1",
+  "start": "einleitung",
   "scenes": {
+    "einleitung": {
+      "subtitle": "Ovid erzählt im elften Buch seiner Metamorphosen von Ceyx und Alcyone. Ceyx ist König und will übers Meer zum Orakel des Apollo fahren. Seine Frau Alcyone, die Tochter des Windgottes Äolus, hat Angst um ihn – sie weiß, wie gefährlich die Winde auf dem Meer sind. Doch Ceyx bricht trotzdem auf.",
+      "next": "hafen_1",
+      "goal": "Einleitung, eingesprochen: kurze Hinführung zur Geschichte vor dem Hafen."
+    },
     "hafen_1": {
       "chapter": "I · Der Abschied",
       "verse": [
@@ -136,7 +141,9 @@
       "image": "close shot of a drowning bearded man in a soaked red cloak in the black storm sea at night, head and shoulders above the choppy water, arms gripping a broken wooden plank, rain, lightning",
       "motion": "he struggles in the water, arms pulling at the plank, head lifting to breathe, waves lift and drop him, then a dark wall of water rises behind him and collapses over him, he disappears under the churning white foam, handheld camera, realistic heavy water physics",
       "subtitle": "niger arcus aquarum frangitur et rupta mersum caput obruit unda – Ein schwarzer Bogen aus Wasser bricht über ihm zusammen.",
-      "start_from": { "sturm_ruf": 1.8 },
+      "start_from": {
+        "sturm_ruf": 1.8
+      },
       "rate": 0.72,
       "next": "warten_1",
       "end_image": "a wall of black storm water and churning white foam filling the frame at night, no person"
@@ -339,14 +346,14 @@
     "finale_nest": {
       "image": "close shot of a single small bird nest made of twigs floating on a perfectly calm glassy winter sea, two common kingfishers with bright blue backs and orange bellies sitting side by side in the nest, low golden winter sun, soft mist, reflections on the water",
       "motion": "the glassy sea barely moves, the two kingfishers nestle closer together and preen each other gently, soft golden light shimmers on the water, very slow push in",
-      "subtitle": "Sieben stille Tage im Winter hält Aiolos die Winde zurück.",
+      "subtitle": "Sieben stille Tage im Winter hält Äolus die Winde zurück.",
       "end": "ovid",
       "negative": "two nests, large nest, crows, sparrows"
     },
     "finale_nest_rot": {
       "image": "a floating bird nest woven with a thread of deep red cloth on a perfectly calm glassy winter sea, two kingfishers sitting together, low golden winter sun",
       "motion": "the glassy sea barely moves, the two birds nestle together, very slow push in",
-      "subtitle": "Sieben stille Tage im Winter hält Aiolos die Winde zurück.",
+      "subtitle": "Sieben stille Tage im Winter hält Äolus die Winde zurück.",
       "end": "ovid"
     },
     "ende_ufer_1": {

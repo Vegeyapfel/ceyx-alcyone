@@ -139,7 +139,7 @@ function vorladen(scene) {
   for (const z of ziele) {
     if (!z || vorgeladen.has(z)) continue;
     vorgeladen.add(z);
-    for (const u of [\`clips/\${z}.mp4\`, \`voice_el/\${z}.mp3\`, \`voice/\${z}.mp3\`]) {
+    for (const u of [\`clips/\${z}.mp4\`, \`voice_eigen/\${z}.mp3\`, \`voice_el/\${z}.mp3\`, \`voice/\${z}.mp3\`]) {
       fetch(u, { priority: 'low' }).then((r) => { vorhanden.set(u, r.ok && !(r.headers.get('content-type') || '').includes('text/html')); return r.blob(); }).catch(() => {});
     }
   }

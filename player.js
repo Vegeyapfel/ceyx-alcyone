@@ -4,6 +4,9 @@
 
 import { startAudio, setAmbience, duck } from './ambience.js';
 import { entsperre } from './ambience.js';
+import { SAETZE } from './sprecher.js';
+// Szenen mit eigener Aufnahme (voice_eigen/) – haben Vorrang vor den KI-Stimmen
+const EIGENE_STIMME = new Set(SAETZE.flatMap((s) => [s.id, ...(s.auch || [])]));
 
 const $ = (s) => document.querySelector(s);
 
@@ -61,7 +64,7 @@ async function speak(id) {
   voice.pause();
   // Bessere Aufnahmen (ElevenLabs) haben Vorrang vor den Edge-Stimmen
   let ok = false;
-  for (const dir of ['voice_el', 'voice']) {
+  for (const dir of [...(EIGENE_STIMME.has(id) ? ['voice_eigen'] : []), 'voice_el', 'voice']) {
     voice.src = `${dir}/${id}.mp3`;
     ok = await new Promise((r) => { voice.onloadedmetadata = () => r(true); voice.onerror = () => r(false); });
     if (ok) break;

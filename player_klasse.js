@@ -6,6 +6,9 @@
 import { startAudio, setAmbience, duck } from './ambience.js';
 import { KAPITEL, GESPROCHEN } from './latein.js';
 import { entsperre } from './ambience.js';
+import { SAETZE } from './sprecher.js';
+// Szenen mit eigener Aufnahme (voice_eigen/) – haben Vorrang vor den KI-Stimmen
+const EIGENE_STIMME = new Set(SAETZE.flatMap((s) => [s.id, ...(s.auch || [])]));
 
 const $ = (s) => document.querySelector(s);
 
@@ -31,7 +34,7 @@ function vorladen(scene) {
   for (const z of ziele) {
     if (!z || vorgeladen.has(z)) continue;
     vorgeladen.add(z);
-    for (const u of [`clips/${z}.mp4`, `voice_el/${z}.mp3`, `voice/${z}.mp3`]) {
+    for (const u of [`clips/${z}.mp4`, `voice_eigen/${z}.mp3`, `voice_el/${z}.mp3`, `voice/${z}.mp3`]) {
       fetch(u, { priority: 'low' }).then((r) => { vorhanden.set(u, r.ok && !(r.headers.get('content-type') || '').includes('text/html')); return r.blob(); }).catch(() => {});
     }
   }
@@ -139,7 +142,7 @@ async function speak(id) {
   voice.pause();
   // Bessere Aufnahmen (ElevenLabs) haben Vorrang vor den Edge-Stimmen
   let ok = false;
-  for (const dir of ['voice_el', 'voice']) {
+  for (const dir of [...(EIGENE_STIMME.has(id) ? ['voice_eigen'] : []), 'voice_el', 'voice']) {
     voice.src = `${dir}/${id}.mp3`;
     ok = await new Promise((r) => { voice.onloadedmetadata = () => r(true); voice.onerror = () => r(false); });
     if (ok) break;
