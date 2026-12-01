@@ -6,7 +6,7 @@ let ctx, master, current = null;
 // Echte Filmmusik (music/<preset>.mp3) ersetzt die synthetischen Klangflächen.
 const musicEl = { a: null, name: null };
 let musicAvailable = false;
-const MUSIC_VOLUME = 0.55;
+const MUSIC_VOLUME = 0.5;
 
 function noiseBuffer(seconds = 4) {
   const len = ctx.sampleRate * seconds;
@@ -145,7 +145,7 @@ export function startAudio() {
     try {
       ctx = new AudioContext();
       master = ctx.createGain();
-      master.gain.value = 0.8;
+      master.gain.value = 0.7;
       master.connect(ctx.destination);
     } catch { /* kein WebAudio */ }
   }
@@ -215,9 +215,10 @@ function fadeTo(a, target, ms, done) {
 let duckLevel = 1;
 
 /** Beim Sprechen die Kulisse absenken, damit die Stimme verständlich bleibt. */
+// Während der Erzähler spricht: Musik und Geräusche deutlich leiser (etwa −14 dB), danach weich zurück.
 export function duck(on) {
   if (!ctx) return;
-  master.gain.setTargetAtTime(on ? 0.45 : 0.8, ctx.currentTime, 0.4);
-  duckLevel = on ? 0.5 : 1;
-  if (musicEl.a) fadeTo(musicEl.a, MUSIC_VOLUME * duckLevel, 600);
+  master.gain.setTargetAtTime(on ? 0.22 : 0.7, ctx.currentTime, on ? 0.15 : 0.6);
+  duckLevel = on ? 0.2 : 1;
+  if (musicEl.a) fadeTo(musicEl.a, MUSIC_VOLUME * duckLevel, on ? 350 : 1200);
 }

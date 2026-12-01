@@ -124,7 +124,6 @@ abspann.innerHTML = `<div class="ab-band">
   ${eintrag('Bewegung', 'Wan 2.2')}
   ${eintrag('Bildschärfe', 'Real-ESRGAN')}
   ${eintrag('Arbeitsfläche der Bild-KI', 'ComfyUI')}
-  ${eintrag('Erzählerstimme', 'ElevenLabs')}
   ${eintrag('Programmierung', 'Claude Code')}
   <p class="ab-finis ab-abstand">FINIS</p>
 </div>`;

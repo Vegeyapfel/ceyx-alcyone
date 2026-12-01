@@ -56,7 +56,7 @@ function subtitle(text) {
 }
 
 const voice = new Audio();
-voice.volume = 0.95;
+voice.volume = 1;
 voice.onplay = () => duck(true);
 voice.onended = () => duck(false);
 /** Spielt voice/<id>.mp3 und liefert seine Dauer in ms (0, falls keine Datei). */
