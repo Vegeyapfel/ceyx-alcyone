@@ -66,7 +66,8 @@
       "image": "close-up portrait facing the camera of a bearded greek king in his thirties with dark curly hair and a dark red wool cloak, speaking earnestly and gently, determined eyes, misty harbour at dawn behind him",
       "motion": "he looks at her silently with a calm determined expression, lips closed, slight nod, cloak moves in the wind, static camera, face stays stable",
       "subtitle": "Er schwört beim Feuer seines Vaters: Bevor der Mond zweimal voll ist, kehrt er zurück.",
-      "next": "hafen_abfahrt"
+      "next": "hafen_abfahrt",
+      "rate": 0.85
     },
     "hafen_kuss": {
       "image": "close-up of a farewell kiss on a quay: a bearded man in a dark red cloak kisses the forehead of a young woman with long dark hair in a plain white dress, warm first sunlight through mist",
@@ -217,7 +218,8 @@
         ]
       },
       "fx": "dream",
-      "negative": "ghost, apparition, transparent, translucent, glowing, light column, blue moonlight, veil, shroud, smoke, double exposure, two men, second person standing, woman standing, oversized head, giant, fisheye, modern furniture, lampshade, clothing on the man"
+      "negative": "ghost, apparition, transparent, translucent, glowing, light column, blue moonlight, veil, shroud, smoke, double exposure, two men, second person standing, woman standing, oversized head, giant, fisheye, modern furniture, lampshade, clothing on the man",
+      "rate": 0.68
     },
     "traum_greifen": {
       "image": "photograph at mattress height of a young greek woman with long dark wavy hair in a simple white linen dress, asleep on her side in a low wooden bed with white linen, facing the camera, her face on the pillow, one arm resting on the sheet, in front of her the other half of the bed is empty, a smooth stretch of white linen and a second empty pillow where her husband should lie, night in a bronze age palace bedchamber, warm dim light from a single oil lamp on the left, white plastered wall and dark wooden ceiling beams in the soft dark background, deep shadows, 35mm, documentary photo, natural skin texture, sharp focus on her face, fine detail [Clip: umarmen2 – sie umarmt im Schlaf die leere Decke]",
