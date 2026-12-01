@@ -1,18 +1,38 @@
-// Zwischenablage für Folienbilder im privaten Blob-Speicher.
+// Zwischenablage für Folienbilder (und Präsentations-Backups) im privaten Blob-Speicher.
 //   POST   /api/folie?name=x.jpg   (Header x-schluessel)  → speichern, Antwort enthält eine Einmal-Marke t
+//   POST   /api/folie?name=x.pptx&t=<marke>                → nur wenn unter dieser Marke schon ein Platzhalter liegt:
+//                                                            überschreiben ohne Schlüssel (Backup aus dem Browser)
 //   GET    /api/folie?name=x.jpg&t=<marke>                 → abrufen (mit CORS, für OneDrive im Browser);
 //                                                            der Abholschlüssel verlässt so nie den eigenen Rechner
 //   DELETE /api/folie?name=x.jpg&t=<marke> (Header x-schluessel) → löschen
 import { put, get, del, list } from '@vercel/blob';
 import { randomBytes } from 'node:crypto';
 
+const TYP = { jpg: 'image/jpeg', png: 'image/png', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };
+
+async function koerper(req, res) {
+  const teile = []; let n = 0;
+  for await (const s of req) { n += s.length; if (n > 4 * 1024 * 1024) { res.status(413).end(); return null; } teile.push(s); }
+  return Buffer.concat(teile);
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Allow-Headers', '*'); return res.status(204).end(); }
+  if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Allow-Headers', '*'); res.setHeader('Access-Control-Allow-Methods', 'GET,POST,DELETE'); return res.status(204).end(); }
   const name = String(req.query.name || '').replace(/[^a-z0-9_.-]/gi, '');
-  if (!/^[a-z0-9_-]+\.(jpg|png)$/i.test(name)) return res.status(400).json({ fehler: 'Ungültiger Name' });
+  if (!/^[a-z0-9_-]+\.(jpg|png|pptx)$/i.test(name)) return res.status(400).json({ fehler: 'Ungültiger Name' });
+  const typ = TYP[name.split('.').pop().toLowerCase()];
   const marke = String(req.query.t || '');
   const mitMarke = /^[a-f0-9]{32}$/.test(marke);
+
+  // Browser-Upload in einen vorher (mit Schlüssel) angelegten Platzhalter
+  if (req.method === 'POST' && mitMarke) {
+    const da = await get(`folien/${marke}/${name}`, { access: 'private', useCache: false }).catch(() => null);
+    if (!da) return res.status(403).json({ fehler: 'Kein Platzhalter' });
+    const daten = await koerper(req, res); if (!daten) return;
+    await put(`folien/${marke}/${name}`, daten, { access: 'private', contentType: typ, addRandomSuffix: false, allowOverwrite: true });
+    return res.status(200).json({ ok: true, groesse: daten.length });
+  }
 
   if (req.method !== 'GET' || !mitMarke) {
     const soll = process.env.ABHOL_SCHLUESSEL;
@@ -22,10 +42,9 @@ export default async function handler(req, res) {
 
   if (req.method === 'POST') {
     const t = randomBytes(16).toString('hex');
-    const teile = []; let n = 0;
-    for await (const s of req) { n += s.length; if (n > 4 * 1024 * 1024) return res.status(413).end(); teile.push(s); }
-    await put(`folien/${t}/${name}`, Buffer.concat(teile), { access: 'private', contentType: name.endsWith('.png') ? 'image/png' : 'image/jpeg', addRandomSuffix: false, allowOverwrite: true });
-    return res.status(200).json({ ok: true, groesse: n, t });
+    const daten = await koerper(req, res); if (!daten) return;
+    await put(`folien/${t}/${name}`, daten, { access: 'private', contentType: typ, addRandomSuffix: false, allowOverwrite: true });
+    return res.status(200).json({ ok: true, groesse: daten.length, t });
   }
   if (req.method === 'DELETE') {
     const { blobs } = await list({ prefix: mitMarke ? `folien/${marke}/` : `folien/${name}` });
