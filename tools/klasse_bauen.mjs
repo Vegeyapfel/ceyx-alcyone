@@ -34,6 +34,8 @@ function patcher(datei) {
 // ---------- klasse.html ----------
 const html = patcher('index.html')
   .ersetze('<!doctype html>', '<!doctype html>\n<!-- ERZEUGT aus index.html durch tools/klasse_bauen.mjs – nicht von Hand ändern. -->')
+  // Die Startauswahl gehört nur zum Original; die Klassenversion startet direkt
+  .abschnitt('<style>\n  /* Startauswahl', '  <div id="stage">', () => '')
   // Eigenes App-Profil: das Symbol auf dem Home-Bildschirm öffnet die Klassenversion im Vollbild
   .ersetze('<link rel="manifest" href="manifest.webmanifest">', '<link rel="manifest" href="klasse.webmanifest">')
   .ersetze('<meta name="apple-mobile-web-app-title" content="Ceyx &amp; Alcyone">', '<meta name="apple-mobile-web-app-title" content="Ceyx Klasse">')
